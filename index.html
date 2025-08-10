@@ -1,0 +1,122 @@
+<html>
+<head>
+  <style>
+  body {
+    background-color: black;
+  }
+  canvas {
+    border: 1px solid #eee;
+  }
+    </style></head>
+<body>
+  <canvas id="c"></canvas>
+
+  <script>
+  let canvas = document.getElementById("c");
+  canvas.width = 600;
+  canvas.height = 600;
+
+  let context = canvas.getContext('2d');
+
+  let mouseX = 0;
+  let mouseY = 0;
+  let mouseDown = false;
+
+  let points = [];
+  let mouseDownCounter = 0;
+  canvas.addEventListener("mousemove", (e) => {
+
+    mouseX = e.offsetX;
+    mouseY = e.offsetY;
+  });
+
+  canvas.addEventListener("mousedown", (e) => {
+    mouseDown = true;
+  });
+
+  canvas.addEventListener("mouseup", (e) => {
+    mouseDownCounter = 0;
+    mouseDown = false;
+  });
+
+  let mouseClicked = () => {
+    return mouseDownCounter == 1;
+  };
+
+  let rectsOverlap = (x,y,width,height,x2,y2,width2,height2) => {
+    return(x < x2+width2 && x+width > x2 && y < y2+height2 && y+height > y2);
+  }
+
+  let linePointDistance = (p1, p2, x0, y0) => {
+    return Math.abs((p2.y - p1.y)*x0 - (p2.x-p1.x)*y0 + p2.x*p1.y - p2.y*p1.x)/Math.sqrt((p2.y-p1.y)*(p2.y-p1.y)+(p2.x-p1.x)*(p2.x-p1.x));
+  }
+
+let isDragging = false;
+  let dragTarget;
+
+  let updateLoop = () => {
+    if(mouseDown) {
+      mouseDownCounter++;
+    } else {
+      isDragging = false;
+      dragTarget = undefined;
+    }
+
+    context.fillStyle = "#000";
+    context.fillRect(0,0,canvas.width,canvas.height);
+    context.fillStyle = "#fff";
+    context.strokeStyle = "#fff";
+
+    if(mouseClicked()) {
+      let overlap = false;
+      for(let i = 0; i < points.length; i++)  {
+        if(rectsOverlap(mouseX, mouseY, 1, 1, points[i].x-6, points[i].y-6, 12, 12) && mouseDown) {
+          isDragging = true;
+          //overlap = true;
+          dragTarget = points[i];
+        }
+      }
+      if(!overlap && !isDragging) {
+        points.push({x: mouseX, y: mouseY});
+      }
+    }
+    for(let i = 0; i < points.length; i++)  {
+      if(rectsOverlap(mouseX, mouseY, 1, 1, points[i].x-3, points[i].y-3, 6, 6) && mouseDown) {
+        points[i].x = mouseX;
+        points[i].y = mouseY;
+      }
+    }
+
+    if(isDragging) {
+      dragTarget.x = mouseX;
+      dragTarget.y = mouseY;
+    }
+
+    if(points.length > 0) {
+      for(let i = 0; i < points.length; i++) {
+        context.fillRect(points[i].x-3, points[i].y-3,6,6);
+      }
+      for(let i=0; i < points.length-1;i++) {
+      context.beginPath();
+        let p1 = points[i];
+        let p2 = points[i+1];
+        let distance = linePointDistance(p1,p2, mouseX,mouseY)
+        context.strokeStyle = distance < 10 ? "#0f0" : "#fff";
+        context.moveTo(points[i].x, points[i].y);
+        context.lineTo(points[i+1].x, points[i+1].y);
+        context.stroke();
+      }
+        let p1 = points[0];
+        let p2 = points[points.length-1];
+        let distance = linePointDistance(p1,p2, mouseX,mouseY)
+        context.strokeStyle = distance < 10 ? "#0f0" : "#fff";
+      context.beginPath();
+      context.moveTo(points[0].x, points[0].y);
+      context.lineTo(points[points.length-1].x, points[points.length-1].y);
+      context.stroke();
+    }
+    setTimeout(updateLoop, 10);
+  }
+  updateLoop();
+  </script>
+  </body></html>
